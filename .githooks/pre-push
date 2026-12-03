@@ -232,8 +232,8 @@ else
 	# Pinned by digest, not by tag. The tag is what upstream moves; the digest is what
 	# was actually read. Both forms are given so `docker pull` in a fix line is
 	# copy-pasteable.
-	SCORECARD_IMAGE='ghcr.io/ossf/scorecard:v5.5.0@sha256:3f24714e9366917adb7a05635382c97dfecb14b21eaef3dfa2ea48c8e23e0795'
-	SCORECARD_IMAGE_TAG='ghcr.io/ossf/scorecard:v5.5.0'
+	SCORECARD_IMAGE='ghcr.io/ossf/scorecard:v5.7.0@sha256:70b14bcf41b0a1dda48742257a95bf284f81a6dca866e5c96e3f533bb102666f'
+	SCORECARD_IMAGE_TAG='ghcr.io/ossf/scorecard:v5.7.0'
 	SCORECARD_FLOOR_FILE="$ROOT/.scorecard-floor"
 
 	# ⚠️ gcr.io/openssf/scorecard, which most published examples still name, is dead:
