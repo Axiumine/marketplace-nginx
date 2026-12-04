@@ -13,8 +13,15 @@
 # ⚠️ Every `uses:` is pinned to a commit SHA, not a tag. Scorecard's own
 # Pinned-Dependencies check grades this file, and a tag is mutable.
 #
-# ⚠️ `permissions: read-all` at workflow level plus the one write at job level is the
-# shape Token-Permissions grades.
+# ⚠️ `permissions: read-all` at workflow level plus the two writes at job level is the
+# shape Token-Permissions grades, and the only one publishing accepts: a workflow-level
+# write is refused.
+#
+# ⚠️ Publishing puts rules on this job, and api.scorecard.dev rejects the result when one
+# is broken: a GitHub-hosted Ubuntu runner, no `run:` step, no `env` or `defaults`, no
+# container or service, and no action beyond the four used here (or
+# step-security/harden-runner). A rejection is only a warning on the step unless
+# `fail_on_publish_error` is set, so it stays set.
 name: Scorecard supply-chain security
 
 on:
@@ -29,12 +36,14 @@ permissions: read-all
 jobs:
   analysis:
     name: Scorecard analysis
-    # The organisation's own self-hosted runners, any of them (owner, 2026-11-28, ADR-061).
-    # Never a GitHub-hosted label.
-    runs-on: [self-hosted, Linux, X64]
+    # The one GitHub-hosted job on the platform (ADR-062): api.scorecard.dev accepts
+    # results from nowhere else. Every other job stays on self-hosted runners (ADR-061).
+    runs-on: ubuntu-latest
     permissions:
       # Upload the SARIF to the Security tab.
       security-events: write
+      # Mint the OIDC token that signs the published result.
+      id-token: write
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,16 +51,18 @@ jobs:
           persist-credentials: false
 
       - name: Run analysis
-        uses: ossf/scorecard-action@fa7117db83c52d787ae5a89f350999701505d78e # v2.5.0
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
         with:
           results_file: results.sarif
           results_format: sarif
-          # Off: api.scorecard.dev accepts results from GitHub-hosted runners only, and this
-          # platform runs its jobs on its own (ADR-061). The score is still enforced by the
-          # floor in .githooks/pre-push, and the SARIF still reaches the Security tab.
-          publish_results: false
+          # The public score and the README badge (ADR-062). The floor in
+          # .githooks/pre-push is still what enforces it.
+          publish_results: true
+          fail_on_publish_error: true
 
       - name: Upload SARIF artifact
+        # Also when publishing was rejected, so the SARIF still reaches the Security tab.
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: SARIF file
@@ -59,6 +70,7 @@ jobs:
           retention-days: 5
 
       - name: Upload to code-scanning
+        if: ${{ always() }}
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           sarif_file: results.sarif
