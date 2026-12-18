@@ -199,6 +199,26 @@ assert_cookies_hardened() {
 	fi
 }
 
+# koa-utils' `REFRESH_COOKIE_HOST_PREFIX` names the refresh cookie `__Host-refresh_token`. A browser stores a
+# `__Host-` cookie only with `Secure`, `Path=/` and no `Domain`, and silently drops it otherwise — no error,
+# the user just never stays logged in. The application sends `secure: false`, so `Secure` is this edge's to
+# add: each `__Host-` Set-Cookie of the last probe must carry it, keep the root path, and name no Domain.
+assert_host_cookies_valid() {
+	_h=$(grep -i '^set-cookie: *__Host-' "$HDR")
+	if [ -z "$_h" ]; then
+		fail "$1 — no __Host- Set-Cookie at all"
+		return
+	fi
+	_hn=$(printf '%s\n' "$_h" | wc -l)
+	_hok=$(printf '%s\n' "$_h" | grep -i 'Secure' | grep -iE 'path=/(;|[[:space:]]|$)' | grep -vci 'Domain=')
+	if [ "$_hok" = "$_hn" ]; then
+		pass "$1 — $_hn __Host- cookie(s), all Secure + Path=/ + no Domain"
+	else
+		fail "$1 — $((_hn - _hok)) of $_hn __Host- cookie(s) a browser would refuse:"
+		printf '%s\n' "$_h" | sed 's/^/        /'
+	fi
+}
+
 echo '==================================================================='
 echo ' THE HEADLINE — Secure / HttpOnly / SameSite=Strict rewrite'
 echo '==================================================================='
@@ -209,31 +229,38 @@ echo
 
 probe POST marketplace-domain.com /public-authorization
 assert_cookies_hardened 'apex  login          /public-authorization'
+assert_host_cookies_valid 'apex  login          /public-authorization'
 assert_body 'BACKEND:mkt_public_authz' 'apex  login          → mkt_public_authz'
 
 probe POST marketplace-domain.com /user-authenticated-authorization
 assert_cookies_hardened 'apex  rotation       /user-authenticated-authorization'
+assert_host_cookies_valid 'apex  rotation       /user-authenticated-authorization'
 assert_body 'BACKEND:mkt_user_authz' 'apex  rotation       → mkt_user_authz'
 
 probe POST shopowner.marketplace-domain.com /public-authorization
 assert_cookies_hardened 'owner login          /public-authorization'
+assert_host_cookies_valid 'owner login          /public-authorization'
 assert_body 'BACKEND:mkt_public_authz' 'owner login          → mkt_public_authz'
 
 probe POST shopowner.marketplace-domain.com /authenticated-authorization
 assert_cookies_hardened 'owner rotation       /authenticated-authorization'
+assert_host_cookies_valid 'owner rotation       /authenticated-authorization'
 assert_body 'BACKEND:mkt_owner_authz' 'owner rotation       → mkt_owner_authz'
 
 probe POST admin.marketplace-domain.com /public-authorization
 assert_cookies_hardened 'admin login          /public-authorization'
+assert_host_cookies_valid 'admin login          /public-authorization'
 assert_body 'BACKEND:mkt_public_authz' 'admin login          → mkt_public_authz'
 
 probe POST admin.marketplace-domain.com /admin-authenticated-authorization
 assert_cookies_hardened 'admin rotation       /admin-authenticated-authorization'
+assert_host_cookies_valid 'admin rotation       /admin-authenticated-authorization'
 assert_body 'BACKEND:mkt_admin_authz' 'admin rotation       → mkt_admin_authz'
 
 for h in $HOSTS; do
 	probe POST "$h" /logout
 	assert_cookies_hardened "logout, cleared cookie still flagged — $h"
+	assert_host_cookies_valid "logout, cleared cookie still flagged — $h"
 done
 
 echo
@@ -410,6 +437,18 @@ probe GET marketplace-domain.com /cache-probe-b -H 'Cookie: refresh_token=abc123
 assert_header x-cache-status 'BYPASS' 'request with a session   → BYPASS (skips the lookup)'
 probe GET marketplace-domain.com /cache-probe-b
 assert_header x-cache-status 'MISS' 'the session response was never stored (proxy_no_cache)'
+
+# The same session under koa-utils' `__Host-` name (REFRESH_COOKIE_HOST_PREFIX=true sends only these). A map
+# that knew `refresh_token` alone would call this visitor anonymous and store their page for the next one.
+probe GET marketplace-domain.com /cache-probe-host-a -H 'Cookie: __Host-refresh_token=abc123'
+assert_header x-cache-status 'BYPASS' 'request with a __Host- session       → BYPASS'
+probe GET marketplace-domain.com /cache-probe-host-a
+assert_header x-cache-status 'MISS' 'the __Host- session response was never stored'
+probe GET marketplace-domain.com /cache-probe-host-b -H 'Cookie: __Host-refresh_token.sig=deadbeef'
+assert_header x-cache-status 'BYPASS' 'request with only the __Host- signature → BYPASS'
+# And the pattern does not over-match: a cookie that merely ends the same way is not a session.
+probe GET marketplace-domain.com /cache-probe-host-c -H 'Cookie: x__Host-refresh_token=1; not_refresh_token=1'
+assert_header x-cache-status 'MISS' 'look-alike cookie names are not a session → cacheable'
 
 # The mailed-link credential. Defined once and used by two sections — the cache must never store
 # a URL carrying it (below) and the log must never record one (further down) —
