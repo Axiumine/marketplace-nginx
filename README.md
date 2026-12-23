@@ -22,14 +22,15 @@ per-service: a single nginx instance fronts eleven loopback upstreams across fiv
 all three vhosts share the upstream table and the rate-limit zones, and the same `logout` service answers
 on all three hosts. Split across the service repos, no copy is ever the whole configuration.
 
-⚠️ **This repo has no `package.json`, so its two hooks look like nobody else's.** `.githooks/pre-push`
-runs `test/run.sh` and blocks the push on the first failed check — that is the whole quality gate,
+⚠️ **This repo has no `package.json`, so its gates look like nobody else's.** `.github/workflows/gates.yml`
+runs `test/run.sh` on every pull request and push to `main` — that is the whole quality gate,
 because there is no lint, no coverage, no mutation score and no Qodana project here for anything else to
 run. `.githooks/pre-commit` is the platform's secret guard — check 0 plus the two staged-secret scans,
-byte-identical to the other sixteen repos' copies — and then exits, with no gate after it.
+byte-identical to the other sixteen repos' copies — and then exits, with no gate after it. There is no
+`pre-push` hook.
 
 ⚠️ **`core.hooksPath` is local config and no `prepare` script arms it here.** After a fresh clone,
-`git config core.hooksPath .githooks` — until you run it the hook is off and a push is ungated with no
+`git config core.hooksPath .githooks` — until you run it the hooks are off and a commit is unguarded with no
 output to say so. This repo and the parent workspace are the two with no `package.json` and so the two
 that must be armed by hand.
 
@@ -115,7 +116,7 @@ then a second lock on the same door, and the only one a config review can see.
 |`sites-available/admin.marketplace-domain.com.conf`|—|admin vhost: SPA, 4 endpoints|
 |`logrotate.d/nginx`|—|**retention** — 14 daily rotations with `shred` on removal, over all eight log destinations|
 |`.githooks/pre-commit`|—|the platform secret guard, and nothing after it — no code here to gate|
-|`.githooks/pre-push`|—|the quality gate — runs `test/run.sh`, blocks the push on any failure|
+|`.github/workflows/gates.yml`|—|the quality gate — runs `test/run.sh` on every pull request and push to `main`|
 |`test/run.sh`|—|entry point — runs the suite below in a throwaway container|
 |`test/suite.sh`|—|`nginx -t` plus 234 behavioural assertions; runs *inside* the container|
 |`test/fake-backends.conf`|—|stand-ins for the eleven upstreams, test-only, never installed|
@@ -440,14 +441,9 @@ installed on the machine and nothing is written to the repository.
 There is no nginx on the development machine, which is the whole reason this exists: without it the only
 way to find out whether a directive works is to install the configuration somewhere that matters.
 
-**`.githooks/pre-push` runs exactly this on every push and blocks on any failure.** It checks its
-prerequisites first and blocks rather than skipping when one is missing — no container engine, an
-unreachable daemon, the image absent locally, a non-executable `test/run.sh` — because a gate that
-steps aside when it cannot run is not a gate, and this repo has only this one for the configuration. It reads the engine and
-image defaults out of `test/run.sh` instead of repeating them, and honours the same two overrides, so
-`NGINX_TEST_IMAGE=nginx:1.29-alpine git push` checks and tests the image it is about to gate on. There
-is no bypass variable: the suite takes well under a minute, and `git push --no-verify` is the escape
-hatch precisely because it is conspicuous.
+**`.github/workflows/gates.yml` runs exactly this on every pull request and push to `main`, and fails on any
+failure.** No hook runs it. `run.sh` takes two overrides, `CONTAINER_ENGINE` and `NGINX_TEST_IMAGE`, so
+`NGINX_TEST_IMAGE=nginx:1.29-alpine ./test/run.sh` checks a version bump before it is rolled out.
 
 |Group|What it asserts|
 |---|---|

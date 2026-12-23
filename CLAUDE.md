@@ -67,15 +67,15 @@ trigger is risk R43 in the parent workspace.
 
 ## Gates
 
-Three hooks in `.githooks/`, shaped unlike any other repo's because this repo has no `package.json`
+Two hooks in `.githooks/`, shaped unlike any other repo's because this repo has no `package.json`
 (ADR-030) — full mechanics of the `commit-msg` and `pre-commit` internals below are in
 [`REPO.md`](./REPO.md).
 
 ⚠️ **`Co-Authored-By` is banned anywhere in a commit message** — `commit-msg` checks it first, so even a
 merge commit is rejected for carrying one.
 
-⚠️ **`pre-push` runs `test/run.sh` and blocks on any failure**, including a missing container engine or
-test image. There is no bypass variable.
+⚠️ **`test/run.sh` runs in CI, in no hook**: `.github/workflows/gates.yml` runs it on every pull request and
+every push to `main`. `./test/run.sh` still runs it by hand. There is no `pre-push` hook.
 
 ⚠️ **`pre-commit`'s secret-guard patterns diverge from the other sixteen repos' copies, deliberately**
 (no `package.json`, no env file, no JS in this repo) — merge a fix in by hand here, never copy the file

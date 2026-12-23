@@ -267,14 +267,11 @@ fi
 # ---------------------------------------------------------------------------
 # Nothing follows, and that is the whole tail.
 #
-# The other five variants of this hook continue here with the gates their repo
-# can actually run — lint, type check, coverage, Qodana. marketplace-nginx
-# carries no package.json and no JavaScript, so there is nothing for any of them
-# to run against. What this repo does have is test/run.sh, and that needs a
-# container engine and an image: minutes of setup on a cold machine, for a repo
-# whose ordinary commit is one directive. It runs in .githooks/pre-push instead,
-# which is also where a merge commit and anything committed with --no-verify are
-# finally seen.
+# The other variants of this hook continue here with lint and the type check.
+# marketplace-nginx carries no package.json and no JavaScript, so there is
+# nothing for either to run against. What this repo does have is test/run.sh,
+# which needs a container engine and an image: it is the `gates` job of
+# .github/workflows/gates.yml, and runs there on every pull request.
 #
 # So this file exists for exactly one reason: without it, marketplace-nginx was
 # the only repo of the sixteen where a staged credential was caught by nothing.
