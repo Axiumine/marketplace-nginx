@@ -1,7 +1,7 @@
 # OpenSSF Scorecard — supply-chain posture, scored weekly and on every merge to main.
 #
 # This file is byte-identical in all seventeen repos. It is the first GitHub Actions
-# workflow the platform has ever had (ADR-054); every other gate is a local git hook.
+# workflow the platform has ever had (ADR-054).
 #
 # ⚠️ YAML forbids tabs.
 #
@@ -55,8 +55,8 @@ jobs:
         with:
           results_file: results.sarif
           results_format: sarif
-          # The public score and the README badge (ADR-062). The floor in
-          # .githooks/pre-push is still what enforces it.
+          # The public score and the README badge (ADR-062). The floor is held by the
+          # scorecard-floor job of gates.yml.
           publish_results: true
           fail_on_publish_error: true
 

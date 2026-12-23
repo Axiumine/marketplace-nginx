@@ -1,7 +1,8 @@
 # OpenSSF Scorecard floor for this repository. See ADR-054.
 #
-# Read by .githooks/pre-push. Every value is what this repository actually scored
-# when the gate landed, so the gate can only ever ratchet upwards.
+# Read by the scorecard-floor job of .github/workflows/gates.yml. Every value is
+# what this repository actually scored when the gate landed, so the gate can only
+# ever ratchet upwards.
 #
 # Raise a number here when a check genuinely improved and you want the new value
 # defended from now on. Never lower one: a check that fell is a control that broke,

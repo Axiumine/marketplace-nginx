@@ -1,16 +1,8 @@
 # Dependabot — what raises Scorecard's Dependency-Update-Tool check, and nothing more.
 #
-# ⚠️ READ THIS BEFORE MERGING ANY DEPENDABOT PULL REQUEST — GREEN IS NOT ENOUGH.
-# One of the two gates this repo has runs on the pull request itself since ADR-055:
-# .github/workflows/gates.yml runs test/run.sh — `nginx -t` plus the behavioural suite in
-# a throwaway container — and `main` requires its `gates` check, so the browser merge no
-# longer passes nothing, which is what it passed under ADR-054. The other does not run
-# there: the Scorecard floor has its own workflow and grades the repository's state on
-# GitHub rather than a diff.
-#
-# The procedure is therefore still not optional: fetch the branch, check it out, and let
-# pre-push run for real. Merge only after it passes. The hooks are the authoritative
-# layer; the green check is the second one.
+# ⚠️ The gates of a Dependabot pull request are the ones .github/workflows/gates.yml runs, on the runners labelled
+# dependabot-ci. The git hooks are light checks and no second layer. `main` requires the `gates` check; the
+# `scorecard-floor` job reports the floor without blocking.
 #
 # ⚠️ Only the github-actions ecosystem is listed, and that is the whole truth of this
 # repo's dependencies as a bot can see them. There is no package.json here at all. The
