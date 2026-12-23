@@ -44,6 +44,7 @@ jobs:
   # The floor of .scorecard-floor (ADR-054). It was a pre-push gate. It scores the repository as GitHub holds it, not the diff of
   # a pull request. Not a required check: a red run reports a floor that fell.
   scorecard-floor:
+    needs: gates
     name: scorecard-floor
     if: github.ref_type != 'tag'
     runs-on: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
