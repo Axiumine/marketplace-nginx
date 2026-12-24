@@ -74,8 +74,7 @@ Two hooks in `.githooks/`, shaped unlike any other repo's because this repo has 
 ⚠️ **`Co-Authored-By` is banned anywhere in a commit message** — `commit-msg` checks it first, so even a
 merge commit is rejected for carrying one.
 
-⚠️ **`test/run.sh` runs in CI, in no hook**: `.github/workflows/gates.yml` runs it on every pull request and
-every push to `main`. `./test/run.sh` still runs it by hand. There is no `pre-push` hook.
+⚠️ **`test/run.sh` runs in CI, in no hook**: `.github/workflows/gates.yml` runs it on a `v*.*.*` release tag only (ADR-064). `./test/run.sh` still runs it by hand. There is no `pre-push` hook.
 
 ⚠️ **`pre-commit`'s secret-guard patterns diverge from the other sixteen repos' copies, deliberately**
 (no `package.json`, no env file, no JS in this repo) — merge a fix in by hand here, never copy the file

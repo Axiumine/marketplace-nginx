@@ -23,7 +23,7 @@ all three vhosts share the upstream table and the rate-limit zones, and the same
 on all three hosts. Split across the service repos, no copy is ever the whole configuration.
 
 ⚠️ **This repo has no `package.json`, so its gates look like nobody else's.** `.github/workflows/gates.yml`
-runs `test/run.sh` on every pull request and push to `main` — that is the whole quality gate,
+runs `test/run.sh` on a `v*.*.*` release tag only (ADR-064) — that is the whole quality gate,
 because there is no lint, no coverage, no mutation score and no Qodana project here for anything else to
 run. `.githooks/pre-commit` is the platform's secret guard — check 0 plus the two staged-secret scans,
 byte-identical to the other sixteen repos' copies — and then exits, with no gate after it. There is no
@@ -116,7 +116,7 @@ then a second lock on the same door, and the only one a config review can see.
 |`sites-available/admin.marketplace-domain.com.conf`|—|admin vhost: SPA, 4 endpoints|
 |`logrotate.d/nginx`|—|**retention** — 14 daily rotations with `shred` on removal, over all eight log destinations|
 |`.githooks/pre-commit`|—|the platform secret guard, and nothing after it — no code here to gate|
-|`.github/workflows/gates.yml`|—|the quality gate — runs `test/run.sh` on every pull request and push to `main`|
+|`.github/workflows/gates.yml`|—|the quality gate — runs `test/run.sh` on a `v*.*.*` release tag only (ADR-064)|
 |`test/run.sh`|—|entry point — runs the suite below in a throwaway container|
 |`test/suite.sh`|—|`nginx -t` plus 234 behavioural assertions; runs *inside* the container|
 |`test/fake-backends.conf`|—|stand-ins for the eleven upstreams, test-only, never installed|
@@ -441,7 +441,7 @@ installed on the machine and nothing is written to the repository.
 There is no nginx on the development machine, which is the whole reason this exists: without it the only
 way to find out whether a directive works is to install the configuration somewhere that matters.
 
-**`.github/workflows/gates.yml` runs exactly this on every pull request and push to `main`, and fails on any
+**`.github/workflows/gates.yml` runs exactly this on a `v*.*.*` release tag only (ADR-064), and fails on any
 failure.** No hook runs it. `run.sh` takes two overrides, `CONTAINER_ENGINE` and `NGINX_TEST_IMAGE`, so
 `NGINX_TEST_IMAGE=nginx:1.29-alpine ./test/run.sh` checks a version bump before it is rolled out.
 

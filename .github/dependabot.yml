@@ -19,7 +19,9 @@ updates:
       day: 'saturday'
       time: '03:30'
       timezone: 'Etc/UTC'
-    open-pull-requests-limit: 5
+    # Paused (owner, 2026-12-24): 0 opens no version update; put 5 back and drop rebase-strategy to resume.
+    open-pull-requests-limit: 0
+    rebase-strategy: 'disabled'
     commit-message:
       prefix: 'ci'
       include: 'scope'

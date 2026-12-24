@@ -1,7 +1,6 @@
 # This repository's own gate, run on GitHub (ADR-055). The git hooks run only the main branch and secret guards.
 #
-# `required_status_checks` on main names the `gates` job below, which is why the job id must not be renamed: the branch
-# protection rule on all seventeen repositories refers to it by that exact string.
+# No pull request and no push to a branch starts this file: it runs when a release is tagged `v*.*.*` (ADR-064).
 #
 # ⚠️ YAML forbids tabs.
 #
@@ -17,9 +16,8 @@
 name: Gates
 
 on:
-  pull_request:
   push:
-    branches: ['main']
+    tags: ['v*.*.*']
 
 permissions:
   contents: read
@@ -29,8 +27,7 @@ jobs:
     name: gates
     # The organisation's own self-hosted runners, any of them (owner, 2026-11-28, ADR-061).
     # Never a GitHub-hosted label.
-    # Dependabot pull requests run on the CI runners outside the LAN (label dependabot-ci).
-    runs-on: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 15
     steps:
       - name: Checkout code
@@ -46,8 +43,7 @@ jobs:
   scorecard-floor:
     needs: gates
     name: scorecard-floor
-    if: github.ref_type != 'tag'
-    runs-on: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 15
     permissions: read-all
     steps:
