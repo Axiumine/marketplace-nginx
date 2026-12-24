@@ -24,7 +24,9 @@ Fuzzing=0
 License=10
 Maintained=10
 Packaging=-1
-Pinned-Dependencies=10
+# 8, not 10, since 2026-12-24 (owner): pr-agent.yml calls the shared review workflow by the tag v1, which only an
+# organisation owner can move (owner, 2026-12-22), and Scorecard counts a tag as an unpinned dependency.
+Pinned-Dependencies=8
 SAST=0
 Security-Policy=10
 Signed-Releases=-1
