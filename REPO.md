@@ -28,7 +28,8 @@ attacker present. The suite asserts the separation behaviourally in both directi
 
 nginx's default refusal to cache a response carrying `Set-Cookie` is load-bearing on the customer
 vhost, on top of the `$mkt_user_no_cache` map — and that map only works while the `refresh_token`
-cookie stays root-path-scoped, so narrowing its path in koa-utils would serve one logged-in customer's
+cookie (or its `__Host-refresh_token` twin, which koa-utils sets under `REFRESH_COOKIE_HOST_PREFIX`)
+stays root-path-scoped, so narrowing its path in koa-utils would serve one logged-in customer's
 HTML to everybody.
 
 ## The `commit-msg` hook — format and internals

@@ -82,7 +82,7 @@ proxy_cookie_flags ~ secure httponly samesite=strict;
 ```
 
 `~` is the empty regex and matches every cookie name — `refresh_token`, its Keygrip signature
-`refresh_token.sig`, and anything a later koa-utils release adds. It is included at **server** level in
+`refresh_token.sig`, their `__Host-` twins (below), and anything a later koa-utils release adds. It is included at **server** level in
 all three vhosts, so every proxied response inherits it.
 
 Before this existed, the flag was set by nobody: the session cookie went out marked as safe to replay
@@ -701,10 +701,16 @@ the suite asserts all three are still `warn`.
   the host from talking to 4024-4032 directly. Narrowing that needs a firewall or a bind change,
   neither of which is nginx's to make — blocked on the production-topology ADR that
   `ADR-INDEX.md:87` already records as owed.
-- **No `__Host-` cookie prefix.** `__Host-refresh_token` would make host-only + root-path + Secure
-  browser-enforced rather than configuration-enforced, but the name is set in koa-utils and read by
-  `cache.conf`'s bypass map and the three SPAs. It belongs in the same koa-utils release as
-  `secure: true`, not here.
+- **The `__Host-` cookie prefix is supported here, and switched on in the services.** koa-utils 12 names
+  the refresh cookie `__Host-refresh_token` under `REFRESH_COOKIE_HOST_PREFIX`: `migrate` sets it beside
+  `refresh_token` and reads it first, `true` keeps only the prefixed pair. A browser stores such a cookie
+  only with `Secure`, `Path=/` and no `Domain`, so what a client sees depends on this edge: the services
+  send `secure: false` and `proxy_cookie_flags` above adds the flag to the prefixed names too (the suite
+  checks `Secure`, `Path=/` and no `Domain` on every `__Host-` cookie each stand-in backend sends). The
+  other half is `conf.d/30-cache.conf`: its bypass map names both `refresh_token` and `__Host-refresh_token`,
+  because with `true` a map that knew only the plain name would store a logged-in customer's page.
+  `marketplace-user`'s `cachePolicy.ts` is its twin and must know the same two names. Over plain http (no
+  nginx) a browser refuses the prefixed cookie, which is why `migrate` is the safe mode and `true` needs TLS.
 - **HTTP/3 is not configured.** `listen 443 quic reuseport` plus an `Alt-Svc` header would add it;
   it needs a build with the QUIC module and is a performance change, not a correctness one.
 
